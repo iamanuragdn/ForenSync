@@ -1,7 +1,22 @@
 const admin = require('firebase-admin');
 const { google } = require('googleapis');
 const serviceAccount = require('./serviceAccountKey.json'); 
-const subjectDictionary = require('./src/data/subjectDictionary.json');
+// Auto-generate subject dictionary from syllabusData at runtime
+const syllabusData = require('./syllabusData');
+const subjectDictionary = (() => {
+  const dict = {};
+  for (const prog in syllabusData) {
+    const sems = syllabusData[prog].semesters;
+    if (sems) {
+      for (const sem in sems) {
+        for (const code in sems[sem]) {
+          dict[code] = sems[sem][code].name || code;
+        }
+      }
+    }
+  }
+  return dict;
+})();
 
 //Initialize Firebase
 if (!admin.apps.length) {

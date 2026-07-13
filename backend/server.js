@@ -15,8 +15,22 @@ const { extractQuestions, extractDocument } = require("./extractor");
 
 const stream = require("stream");
 
-// Load the generated dictionary!
-const subjectDictionary = require("./src/data/subjectDictionary.json");
+// Auto-generate the subject dictionary from syllabusData at runtime
+// so you never need to manually update subjectDictionary.json again!
+const subjectDictionary = (() => {
+  const dict = {};
+  for (const prog in syllabusData) {
+    const sems = syllabusData[prog].semesters;
+    if (sems) {
+      for (const sem in sems) {
+        for (const code in sems[sem]) {
+          dict[code] = sems[sem][code].name || code;
+        }
+      }
+    }
+  }
+  return dict;
+})();
 
 // We use a unique name here so it doesn't conflict with your database!
 const nodeFileSystem = require('fs');
