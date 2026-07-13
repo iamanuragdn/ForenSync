@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Home } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { Skeleton } from 'boneyard-js/react';
 import { motion } from 'framer-motion';
 import './SubjectSelect.css';
@@ -43,9 +43,9 @@ function SubjectSelect() {
   };
 
   const formatProgram = (id) => {
-    if (id === 'btech-mtech-cse') return 'Cyber Security';
-    if (id === 'bsc-msc-fs') return 'Forensic Science (B.Sc-M.Sc)';
-    if (id === 'msc-fs') return 'Forensic Science (M.Sc)';
+    if (id === 'btech-mtech-cybersecurity' || id === 'btech-mtech-cse') return 'B.Tech - M.Tech (Cyber Security)';
+    if (id === 'bsc-msc-fs' || id === 'bsc-msc-forensic') return 'B.Sc. - M.Sc. Forensic Science';
+    if (id === 'msc-fs') return 'M.Sc. Forensic Science';
     if (id === 'pd-csm') return 'Crime Scene Management';
     return 'Program';
   };
@@ -58,11 +58,7 @@ function SubjectSelect() {
   return (
     <div className="page-container">
       <div className="breadcrumb" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-        <span onClick={() => navigate('/dashboard')} className="crumb-link" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-          <Home size={16} /> Home
-        </span> 
-        <span className="separator">/</span>
-        <span onClick={() => navigate('/syllabus')} className="crumb-link">Courses</span>
+        <span onClick={() => navigate('/syllabus')} className="crumb-link">Programs</span>
         <span className="separator">/</span>
         <span onClick={() => navigate(`/syllabus/${programId}`)} className="crumb-link">
           {formatProgram(programId)}
@@ -72,9 +68,11 @@ function SubjectSelect() {
       </div>
 
 
-      <header className="page-header">
+      <header className="page-header responsive-header">
         <h1>{formatSemester(semesterId)} Subjects</h1>
-        <p className="subtitle">Select a subject to view its complete syllabus and units.</p>
+        <button className="back-btn" onClick={() => navigate(`/syllabus/${programId}`)}>
+          <ArrowLeft size={20} />
+        </button>
       </header>
 
 

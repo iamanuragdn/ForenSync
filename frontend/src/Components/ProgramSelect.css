@@ -7,20 +7,27 @@
   max-width: 800px; 
   margin: 0 auto 2rem auto; 
   width: 100%;
-  display: block; 
+  display: flex; 
+  flex-direction: row; /* Forces them side-by-side */
+  justify-content: space-between; /* Title on left, subtitle on right */
+  align-items: center; /* THIS IS THE FIX: Aligns them based on their exact vertical center */
+  flex-wrap: wrap;
+  gap: 1rem;
   text-align: left; 
 }
 
 .page-header h1 {
   font-size: 2.2rem;
   color: var(--text-primary); 
-  margin: 0 0 0.5rem 0;
+  margin: 0;
+  line-height: 1.2;
 }
 
 .page-header .subtitle {
   font-size: 1.1rem;
   color: var(--text-secondary); 
   margin: 0;
+  line-height: 1.4;
 }
 
 .program-grid {
@@ -118,10 +125,11 @@
 
   .page-header {
     display: flex;
-    flex-direction: column;
-    align-items: flex-start !important;
+    flex-direction: column; /* Stacks the subtitle under the program text */
+    justify-content: flex-start;
+    align-items: flex-start !important; /* Forces both to snap to the left edge */
     text-align: left !important;
-    gap: 6px; 
+    gap: 8px; /* Adds a nice little breathing room between the stacked text */
     margin-bottom: 24px;
     width: 100% !important;
   }

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Home } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { Skeleton } from 'boneyard-js/react';
 import './SyllabusDetail.css';
 
@@ -41,18 +41,24 @@ function SyllabusDetail() {
     return str.replace('sem-', 'Semester ').replace(/\b\w/g, l => l.toUpperCase());
   };
 
+  const formatProgram = (id) => {
+    if (id === 'btech-mtech-cybersecurity' || id === 'btech-mtech-cse') return 'B.Tech - M.Tech (Cyber Security)';
+    if (id === 'bsc-msc-fs' || id === 'bsc-msc-forensic') return 'B.Sc. - M.Sc. Forensic Science';
+    if (id === 'msc-fs') return 'M.Sc. Forensic Science';
+    if (id === 'pd-csm') return 'Crime Scene Management';
+    return 'Program';
+  };
+
   return (
     <div className="page-container">
       <div className="breadcrumb" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-        <span onClick={() => navigate('/dashboard')} className="crumb-link" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-          <Home size={16} /> Home
-        </span> 
+        <span onClick={() => navigate('/syllabus')} className="crumb-link" style={{ cursor: 'pointer' }}>Programs</span>
         <span className="separator">/</span>
-        <span onClick={() => navigate('/syllabus')} className="crumb-link">Programs</span>
+        <span onClick={() => navigate(`/syllabus/${programId}`)} className="crumb-link" style={{ cursor: 'pointer' }}>
+          {formatProgram(programId)}
+        </span>
         <span className="separator">/</span>
-        <span onClick={() => navigate(`/syllabus/${programId}`)} className="crumb-link">Semesters</span>
-        <span className="separator">/</span>
-        <span onClick={() => navigate(`/syllabus/${programId}/${semesterId}`)} className="crumb-link">
+        <span onClick={() => navigate(`/syllabus/${programId}/${semesterId}`)} className="crumb-link" style={{ cursor: 'pointer' }}>
           {formatSemester(semesterId)}
         </span>
         <span className="separator">/</span>
@@ -89,7 +95,7 @@ function SyllabusDetail() {
 
             <div className="header-right">
               <button className="back-btn" onClick={() => navigate(`/syllabus/${programId}/${semesterId}`)}>
-                ←
+                <ArrowLeft size={20} />
               </button>
             </div>
             

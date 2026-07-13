@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Home } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { motion } from 'framer-motion';
 import './SemesterSelect.css';
 
@@ -57,18 +57,20 @@ function SemesterSelect() {
       
       
       <div className="breadcrumb" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-        <span style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }} onClick={() => navigate('/dashboard')}><Home size={16} /> Home</span> 
-        <span>/</span> 
-        <span>Courses</span> 
-        <span>/</span> 
-        <span className="current-page">Cyber Security</span>
+        <span onClick={() => navigate('/syllabus')} className="crumb-link" style={{ cursor: 'pointer' }}>Programs</span> 
+        <span className="separator">/</span> 
+        <span className="current-page">{formatTitle(selectedCourse)}</span>
       </div>
 
       
       <div className="semester-hero-section">
         <div className="hero-content">
-          <h1>{formatTitle(selectedCourse)}</h1>
-          <p>Select a semester below to access the complete syllabus, subject details.</p>
+          <div className="hero-header-row responsive-header">
+            <h1>{formatTitle(selectedCourse)}</h1>
+            <button className="back-btn" onClick={() => navigate('/syllabus')}>
+              <ArrowLeft size={20} />
+            </button>
+          </div>
           
           <div className="stats-row">
             <span>{semesters.length} Semesters</span>

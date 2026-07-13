@@ -209,10 +209,6 @@ function Faculty() {
                   <h3 className="teacher-name">{teacher.name}</h3>
                   <p className="teacher-title">Professor / Instructor</p>
                 </div>
-                <div className="card-footer-modern">
-                  <span className="card-badge">{teacher.teacherCode}</span>
-                  <span className="view-profile-text">View Profile <ArrowRight size={14} /></span>
-                </div>
               </motion.div>
             );
           })}
@@ -227,31 +223,34 @@ function Faculty() {
       </div>
 
       {/* RIGHT COLUMN: DETAILS PANEL */}
-      {/* Mobile backdrop - only show if a teacher is selected AND we're on mobile (handled by css) */}
-      <AnimatePresence>
-        {selectedTeacher && (
-          <motion.div 
-            className="faculty-panel-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={closeSidebar}
-          />
-        )}
-      </AnimatePresence>
-            
       <div className={`faculty-detail-panel ${selectedTeacher ? 'open' : ''}`}>
+        {/* Mobile backdrop */}
+        <AnimatePresence>
+          {selectedTeacher && (
+            <motion.div 
+              className="faculty-panel-backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={closeSidebar}
+            />
+          )}
+        </AnimatePresence>
+        
         <AnimatePresence mode="wait">
           {selectedTeacher ? (
             <motion.div 
               key="details"
-              className="panel-content-wrapper"
+              className="panel-widget"
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -20 }}
               transition={{ duration: 0.2 }}
             >
               <div className="panel-header">
+                <button className="close-btn desktop-only" onClick={closeSidebar}>
+                  <X size={24} />
+                </button>
                 <button className="back-btn mobile-only" onClick={closeSidebar}>
                   <ArrowLeft size={20} /> Back
                 </button>
@@ -262,9 +261,6 @@ function Faculty() {
                       <Edit2 size={16} /> Edit Profile
                     </button>
                   )}
-                  <button className="close-btn desktop-only" onClick={closeSidebar}>
-                    <X size={24} />
-                  </button>
                 </div>
               </div>
               

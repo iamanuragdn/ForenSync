@@ -162,6 +162,49 @@ input, textarea {
   .responsive-header .back-btn {
     margin-left: auto;
   }
+  .back-btn {
+    width: 36px;
+    height: 36px;
+    font-size: 1.1rem;
+  }
+}
+
+/* MOBILE BREADCRUMB — single line with truncation */
+@media (max-width: 768px) {
+  .breadcrumb {
+    flex-wrap: nowrap !important;
+    overflow: hidden !important;
+    white-space: nowrap;
+    font-size: 0.8rem !important;
+    margin-bottom: 12px !important;
+    gap: 4px !important;
+  }
+
+  .breadcrumb .crumb-link {
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: inline-block;
+    vertical-align: middle;
+    flex-shrink: 1;
+    min-width: 0;
+  }
+
+  .breadcrumb .current-page {
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: inline-block;
+    vertical-align: middle;
+    flex-shrink: 1;
+    min-width: 0;
+  }
+
+  .breadcrumb .separator {
+    flex-shrink: 0;
+  }
 }
 
 .back-btn:hover {

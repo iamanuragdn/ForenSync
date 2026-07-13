@@ -34,10 +34,10 @@ function ProgramSelect() {
 
   return (
     <div className="page-container">
+
     
-      <header className="page-header">
+      <header className="page-header responsive-header">
         <h1>Programs</h1>
-        <p className="subtitle">Select a course to choose Semesters</p>
       </header>
 
       <div className="program-grid">

@@ -147,7 +147,7 @@ function SubjectNotes() {
       <div className="notes-header">
         <div className="header-text">
           <h1>{subjectName}</h1>
-          <p className="subtitle">Study Materials • Synced Notes</p>
+          <p className="subtitle elegant-subtitle" style={{ color: 'var(--accent-green)' }}>Study Materials • Synced Notes</p>
         </div>
 
         <div className="header-actions">
