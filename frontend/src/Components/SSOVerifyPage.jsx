@@ -23,9 +23,7 @@ export default function SSOVerifyPage() {
 
             try {
                 // 1. Send the code to your ForenSync backend
-                const API_URL = import.meta.env.VITE_API_URL 
-                    ? import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '') 
-                    : 'https://forensync-backend.onrender.com';
+                const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5001/api').replace(/\/api\/?$/, '');
                     
                 const response = await fetch(`${API_URL}/api/auth/grievance`, {
                     method: 'POST',
