@@ -148,7 +148,7 @@ function Subjects() {
   const displayCgpa = calcCgpa || user?.cgpa || "--";
 
   return (
-    <Skeleton name="subjects-dashboard" loading={loading}>
+    <Skeleton name="subjects-dashboard" loading={loading} fallback={<div className="home-dashboard" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '60vh' }}><LoadingState text="Loading your dashboard..." /></div>}>
       <div className="home-dashboard">
 
         <div className="dashboard-left">
