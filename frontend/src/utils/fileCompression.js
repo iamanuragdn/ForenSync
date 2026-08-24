@@ -43,7 +43,9 @@ export const showToast = (message, type = 'error') => {
 };
 
 const rasterizePDF = async (arrayBuffer, originalName) => {
-  const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+  // Pass a copy to pdfjs because it transfers the buffer to its Web Worker,
+  // which detaches the original. We need the original intact for pdf-lib later.
+  const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer.slice(0) });
   const pdf = await loadingTask.promise;
 
   // Check if it's text-based by looking for significant text in first few pages
