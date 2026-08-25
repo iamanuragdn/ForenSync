@@ -1,6 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom'; 
-import { ShieldAlert, Folder, Rocket, Loader, Database, UploadCloud, FileText, CheckCircle, HardDrive } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  ShieldAlert, FolderOpen, Rocket, Loader, Database, UploadCloud,
+  FileText, CheckCircle, HardDrive, ChevronRight, XCircle, Plus,
+  Minus, BarChart3, Lock, X, File
+} from 'lucide-react';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { uploadWithCompression } from '../utils/fileCompression';
@@ -43,13 +48,16 @@ function AdminConsole() {
   const [pathHistory, setPathHistory] = useState([{ id: '1bmI8_Bkn1airL4qznDJLWGc96wj76smp', name: 'NFSU' }]);
   const [file, setFile] = useState(null);
   const [fileName, setFileName] = useState('');
-  const [status, setStatus] = useState('');
+  const [statusText, setStatusText] = useState('');
+  const [statusType, setStatusType] = useState(''); // 'loading' | 'success' | 'error'
   const [isGlobalSyncing, setIsGlobalSyncing] = useState(false);
   const [syncReport, setSyncReport] = useState(null);
   const [subjectDictionary, setSubjectDictionary] = useState({});
+  const fileInputRef = useRef(null);
 
   // UI State
   const [activeTab, setActiveTab] = useState('drive');
+  const [isDragging, setIsDragging] = useState(false);
 
   // Ingestion State
   const [ingestFile, setIngestFile] = useState(null);
@@ -88,6 +96,14 @@ function AdminConsole() {
     clean = clean.replace(/[–—_]/g, '-');
     // Remove all whitespace and invalid characters, then uppercase
     return clean.replace(/[^A-Za-z0-9\-]/g, '').toUpperCase();
+  };
+
+  const resolveName = (name) => subjectDictionary[sanitizeSubjectCode(name)] || name;
+
+  const formatFileSize = (bytes) => {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / 1048576).toFixed(1)} MB`;
   };
   
   // Advanced RBAC State
@@ -138,34 +154,73 @@ function AdminConsole() {
   }, [currentFolderId, user]);
 
   const handleFolderClick = (folderId, folderName) => {
+    setFolders([]); // Clear immediately for smooth transition
     setPathHistory([...pathHistory, { id: folderId, name: folderName }]);
   };
 
-  const handleBackClick = () => {
-    if (pathHistory.length > 1) {
-      setPathHistory(pathHistory.slice(0, -1));
+  const handleBreadcrumbClick = (index) => {
+    if (index === pathHistory.length - 1) return; // Already on this segment
+    setFolders([]);
+    setPathHistory(pathHistory.slice(0, index + 1));
+  };
+
+  const handleFileSelect = (e) => {
+    if (e.target.files[0]) {
+      setFile(e.target.files[0]);
     }
+  };
+
+  const handleRemoveFile = () => {
+    setFile(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = () => {
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
+    if (e.dataTransfer.files[0]) {
+      setFile(e.dataTransfer.files[0]);
+    }
+  };
+
+  const setStatus = (text, type) => {
+    setStatusText(text);
+    setStatusType(type);
   };
 
   const handleUpload = async (e) => {
     e.preventDefault();
-    if (!file) return setStatus("❌ Please select a file.");
+    if (!file) {
+      setStatus("Please select a file.", 'error');
+      return;
+    }
 
-    setStatus("⏳ Compressing and Preparing File...");
+    setStatus("Compressing and preparing file...", 'loading');
     let compressedFile = file;
     try {
       compressedFile = await uploadWithCompression(file);
     } catch (err) {
       if (err.message === 'FILE_TOO_LARGE') {
-        setStatus("❌ File exceeds 10MB limit.");
+        setStatus("File exceeds 10MB limit.", 'error');
         return;
       }
       console.error("Compression Error:", err);
-      setStatus("❌ Compression failed. Please try a different file.");
+      setStatus("Compression failed. Please try a different file.", 'error');
       return;
     }
 
-    setStatus("⏳ Uploading to Drive and syncing to Firebase...");
+    setStatus("Uploading to Drive and syncing to Firebase...", 'loading');
 
     // Auto-extract metadata from current folder path
     const pathNames = pathHistory.map(p => p.name);
@@ -194,15 +249,17 @@ function AdminConsole() {
       });
 
       if (response.ok) {
-        setStatus("✅ Success! File uploaded and synced.");
+        setStatus("Success! File uploaded and synced.", 'success');
         setFile(null);
         setFileName('');
-        document.getElementById('file-upload').value = '';
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
       } else {
-        setStatus("❌ Upload failed. Check server logs.");
+        setStatus("Upload failed. Check server logs.", 'error');
       }
     } catch (error) {
-      setStatus("❌ Server connection error.");
+      setStatus("Server connection error.", 'error');
     }
   };
 
@@ -300,10 +357,19 @@ function AdminConsole() {
     }
   };
 
+  // --- Render helpers ---
+
+  const renderStatusIcon = () => {
+    if (statusType === 'loading') return <Loader size={18} className="spin" />;
+    if (statusType === 'success') return <CheckCircle size={18} />;
+    if (statusType === 'error') return <XCircle size={18} />;
+    return null;
+  };
+
   if (isAdminVerifying) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '80vh', textAlign: 'center' }}>
-        <Loader size={40} color="var(--accent-blue)" style={{ animation: 'spin 1s linear infinite' }} />
+        <Loader size={40} color="var(--accent-blue)" style={{ animation: 'adminSpin 1s linear infinite' }} />
         <p style={{ marginTop: '15px', color: 'var(--text-secondary)', fontWeight: 'bold' }}>Verifying Admin Security Clearance...</p>
       </div>
     );
@@ -327,7 +393,7 @@ function AdminConsole() {
           onClick={() => navigate('/dashboard')} 
           style={{ padding: '12px 24px', background: '#4a6583', color: 'white', borderRadius: '8px', border: 'none', cursor: 'pointer', fontSize: '1rem', fontWeight: 'bold' }}
         >
-          ← Return to Dashboard
+          Return to Dashboard
         </button>
       </div>
     );
@@ -357,23 +423,22 @@ function AdminConsole() {
       {activeTab === 'drive' ? (
       <div className="admin-content-wrapper">
 
+        {/* Global Sync */}
         {!isStreamlinedUser && (
         <div className="admin-card global-sync-card">
-          <div className="card-header">
-            <h3>🚀 Run Global Sync</h3>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '5px' }}>
-              Deep scan the entire Google Drive structure to add new files and remove dead links across all programs.
-            </p>
+          <div className="card-header-row">
+            <h3>
+              <span className="sync-icon"><Rocket size={18} /></span>
+              Run Global Sync
+            </h3>
           </div>
+          <p className="sync-description">
+            Deep scan the entire Google Drive structure to add new files and remove dead links across all programs.
+          </p>
           <button 
             className="btn-upload-submit" 
             style={{ 
               background: isGlobalSyncing ? '#64748b' : '#3b82f6', 
-              marginTop: '15px',
-              display: 'flex', 
-              alignItems: 'center', 
-              justifyContent: 'center', 
-              gap: '8px',
               opacity: isGlobalSyncing ? 0.7 : 1
             }}
             onClick={handleGlobalSync}
@@ -381,8 +446,8 @@ function AdminConsole() {
           >
             {isGlobalSyncing ? (
               <>
-                <Loader size={18} style={{ animation: 'spin 1s linear infinite' }} /> 
-                Scanning entire Google Drive... This may take a minute.
+                <Loader size={18} style={{ animation: 'adminSpin 1s linear infinite' }} /> 
+                Scanning entire Google Drive...
               </>
             ) : (
               <>
@@ -393,85 +458,127 @@ function AdminConsole() {
           </button>
           
           {syncReport && (
-            <div style={{ marginTop: '20px', padding: '16px', backgroundColor: 'var(--bg-hover)', border: '1px solid var(--border-color)', borderRadius: '8px' }}>
-              <h4 style={{ margin: '0 0 10px 0', color: 'var(--text-primary)' }}>📊 Sync Report</h4>
+            <div className="sync-report">
+              <div className="sync-report-header">
+                <BarChart3 size={20} /> Sync Report
+              </div>
               {syncReport.added.length === 0 && syncReport.removed.length === 0 ? (
-                <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', margin: 0 }}>✅ No changes needed. Everything is up to date.</p>
+                <p className="sync-report-uptodate">
+                  <CheckCircle size={16} /> No changes needed. Everything is up to date.
+                </p>
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '15px', fontSize: '0.9rem' }}>
+                <>
                   {syncReport.added.length > 0 && (
-                     <div>
-                      <h5 style={{ color: '#10b981', margin: '0 0 5px 0' }}>➕ Added Files ({syncReport.added.length})</h5>
-                      <ul style={{ color: 'var(--text-secondary)', paddingLeft: '20px', margin: 0, maxHeight: '150px', overflowY: 'auto' }}>
-                        {syncReport.added.map((name, i) => <li key={i} style={{ padding: '2px 0' }}>{name}</li>)}
+                    <div className="sync-report-section">
+                      <h5 className="added"><Plus size={16} /> Added Files ({syncReport.added.length})</h5>
+                      <ul>
+                        {syncReport.added.map((name, i) => <li key={i}>{name}</li>)}
                       </ul>
                     </div>
                   )}
                   {syncReport.removed.length > 0 && (
-                    <div>
-                      <h5 style={{ color: '#ef4444', margin: '0 0 5px 0' }}>➖ Removed Dead Links ({syncReport.removed.length})</h5>
-                      <ul style={{ color: 'var(--text-secondary)', paddingLeft: '20px', margin: 0, maxHeight: '150px', overflowY: 'auto' }}>
-                        {syncReport.removed.map((name, i) => <li key={i} style={{ padding: '2px 0' }}>{name}</li>)}
+                    <div className="sync-report-section">
+                      <h5 className="removed"><Minus size={16} /> Removed Dead Links ({syncReport.removed.length})</h5>
+                      <ul>
+                        {syncReport.removed.map((name, i) => <li key={i}>{name}</li>)}
                       </ul>
                     </div>
                   )}
-                </div>
+                </>
               )}
             </div>
           )}
         </div>
         )}
         
+        {/* Drive Browser */}
         <div className="admin-card">
           <div className="card-header">
-            <h3>1. Choose Drive Destination</h3>
+            <h3>Drive Destination</h3>
             
-            <div className="path-display">
-              <span className="path-label">Current Path:</span>
-              <span className="path-text">{pathHistory.map(p => subjectDictionary[sanitizeSubjectCode(p.name)] || p.name).join(' / ')}</span>
+            {/* Breadcrumb */}
+            <div className="admin-breadcrumb">
+              {pathHistory.map((segment, index) => (
+                <React.Fragment key={segment.id}>
+                  {index > 0 && (
+                    <span className="breadcrumb-separator">
+                      <ChevronRight size={14} />
+                    </span>
+                  )}
+                  <span 
+                    className={`breadcrumb-segment ${index === pathHistory.length - 1 ? 'current' : ''}`}
+                    onClick={() => handleBreadcrumbClick(index)}
+                  >
+                    {index === 0 && <FolderOpen size={15} />}
+                    {resolveName(segment.name)}
+                  </span>
+                </React.Fragment>
+              ))}
             </div>
           </div>
 
-          {pathHistory.length > 1 && (
-            <button onClick={handleBackClick} className="btn-back-up">
-              ← Go Back Up
-            </button>
-          )}
-
-          <div className="folder-grid">
-            {folders.map(folder => (
-              <div 
-                key={folder.id} 
-                onClick={() => handleFolderClick(folder.id, folder.name)}
-                className="folder-item"
+          {/* Folder List */}
+          <div className="folder-list-container">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={currentFolderId}
+                initial={{ opacity: 0, x: 12 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -12 }}
+                transition={{ duration: 0.2, ease: 'easeOut' }}
+                className="folder-list-motion"
               >
-                <span className="folder-icon"><Folder size={20} /></span> 
-                <span className="folder-name">{subjectDictionary[sanitizeSubjectCode(folder.name)] || folder.name}</span>
-              </div>
-            ))}
-            {folders.length === 0 && (
-              <div className="empty-folder-msg">No subfolders here. You can upload files to this directory.</div>
-            )}
+                {folders.length > 0 ? (
+                  <div className="folder-list">
+                    {folders.map(folder => (
+                      <div 
+                        key={folder.id} 
+                        onClick={() => handleFolderClick(folder.id, folder.name)}
+                        className="folder-list-item"
+                      >
+                        <div className="folder-list-icon">
+                          <FolderOpen size={20} />
+                        </div>
+                        <span className="folder-list-name">{resolveName(folder.name)}</span>
+                        <span className="folder-list-chevron">
+                          <ChevronRight size={18} />
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="folder-empty-state">
+                    <div className="folder-empty-icon">
+                      <UploadCloud size={26} />
+                    </div>
+                    <p className="folder-empty-title">You've reached the end</p>
+                    <p className="folder-empty-subtitle">
+                      No subfolders here. You can upload files to this directory.
+                    </p>
+                  </div>
+                )}
+              </motion.div>
+            </AnimatePresence>
           </div>
         </div>
 
+        {/* Upload Section */}
         <div className="admin-card">
-          <h3>2. Upload File Metadata</h3>
+          <h3>Upload File</h3>
           
           <form onSubmit={handleUpload} className="admin-upload-form">
             
-            <div className="input-group full-width" style={{ marginBottom: '20px' }}>
+            <div className="input-group full-width">
               <label>Upload Destination</label>
               {isStreamlinedUser ? (
-                <div style={{ padding: '12px', background: 'var(--bg-hover)', borderRadius: '8px', border: '1px solid var(--border-color)', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  🔒 Locked to Community Notes
+                <div className="locked-destination">
+                  <Lock size={16} /> Locked to Community Notes
                 </div>
               ) : (
                 <select 
                   value={uploadDestination} 
                   onChange={(e) => setUploadDestination(e.target.value)} 
-                  className="custom-input"
-                  style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-card)', color: 'var(--text-primary)' }}
+                  className="custom-select"
                 >
                   <option value="Official Notes">Official Subject Notes (Teacher/Admin)</option>
                   <option value="Community Notes">Community Notes (Contributors)</option>
@@ -490,24 +597,56 @@ function AdminConsole() {
               />
             </div>
 
-            <div className="file-drop-zone">
-              <input 
-                id="file-upload"
-                type="file" 
-                accept=".pdf" 
-                onChange={(e) => setFile(e.target.files[0])} 
-                required 
-                className="file-input"
-              />
-            </div>
+            {/* Drop Zone / File Preview */}
+            {!file ? (
+              <div 
+                className={`custom-drop-zone ${isDragging ? 'dragging' : ''}`}
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
+              >
+                <input 
+                  ref={fileInputRef}
+                  id="file-upload"
+                  type="file" 
+                  accept=".pdf" 
+                  onChange={handleFileSelect}
+                />
+                <div className="drop-zone-content">
+                  <div className="drop-zone-icon">
+                    <UploadCloud size={24} />
+                  </div>
+                  <span className="drop-zone-text">Drag & drop your PDF here, or click to browse</span>
+                  <span className="drop-zone-hint">Supports PDF files up to 10MB</span>
+                </div>
+              </div>
+            ) : (
+              <div className="file-preview-chip">
+                <div className="file-preview-icon">
+                  <File size={20} />
+                </div>
+                <div className="file-preview-info">
+                  <span className="file-preview-name">{file.name}</span>
+                  <span className="file-preview-size">{formatFileSize(file.size)}</span>
+                </div>
+                <button 
+                  type="button" 
+                  className="file-preview-remove"
+                  onClick={handleRemoveFile}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            )}
 
-            <button type="submit" className="btn-upload-submit" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-              <Rocket size={18} /> Upload to ForenSync
+            <button type="submit" className="btn-upload-submit">
+              <UploadCloud size={18} /> Upload to ForenSync
             </button>
 
-            {status && (
-              <div className={`status-banner ${status.includes('❌') ? 'error' : status.includes('✅') ? 'success' : 'loading'}`}>
-                {status}
+            {statusText && (
+              <div className={`status-banner ${statusType}`}>
+                <span className="status-icon">{renderStatusIcon()}</span>
+                {statusText}
               </div>
             )}
             

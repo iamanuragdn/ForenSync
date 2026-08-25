@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { collection, getDocs, getDoc, doc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { db } from '../firebase';
-import { Crown, Search, Trash2, ShieldCheck, ShieldAlert, Users, X, Loader } from 'lucide-react';
+import { Crown, Search, Trash2, ShieldAlert, Users, X, Loader } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import './SuperAdminPortal.css';
 
 function SuperAdminPortal() {
@@ -14,7 +15,7 @@ function SuperAdminPortal() {
   // UI State
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState('All');
-  const [expandedId, setExpandedId] = useState(null);
+  const [selectedUserId, setSelectedUserId] = useState(null);
 
   useEffect(() => {
     const verifySuperAdmin = async () => {
@@ -90,39 +91,36 @@ function SuperAdminPortal() {
     try {
       await deleteDoc(doc(db, 'users', userId));
       setUsersList(prev => prev.filter(u => u.id !== userId));
-      if (expandedId === userId) setExpandedId(null);
+      if (selectedUserId === userId) setSelectedUserId(null);
     } catch (error) {
       console.error("Failed to delete user:", error);
       alert("Error deleting user.");
     }
   };
 
-  const toggleRow = (id) => {
-    setExpandedId(expandedId === id ? null : id);
-  };
-
   if (loading) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '80vh', gap: '20px', color: 'var(--text-secondary)' }}>
-        <Loader size={40} color="#f59e0b" style={{ animation: 'spin 1s linear infinite' }} />
-        <p style={{ fontFamily: '"Space Grotesk", sans-serif' }}>Decrypting Secure Channels...</p>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '80vh', textAlign: 'center' }}>
+        <Loader size={40} color="var(--accent-blue)" style={{ animation: 'adminSpin 1s linear infinite' }} />
+        <p style={{ marginTop: '15px', color: 'var(--text-secondary)', fontWeight: 'bold' }}>Verifying SuperAdmin Credentials...</p>
       </div>
     );
   }
 
   if (!currentUser || currentUser.role !== 'SuperAdmin') {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '80vh', textAlign: 'center', color: '#ef4444', fontFamily: '"Space Grotesk", sans-serif' }}>
-        <ShieldAlert size={60} />
-        <h2 style={{ fontSize: '2.5rem', marginTop: '20px', fontWeight: 700 }}>Super Admin Access Required</h2>
-        <p style={{ color: 'var(--text-secondary)', maxWidth: '500px', margin: '15px auto', lineHeight: '1.6' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '80vh', textAlign: 'center' }}>
+        <h2 style={{ fontSize: '2.5rem', color: '#b91c1c', margin: '0 0 10px 0', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px' }}>
+          <ShieldAlert size={40} /> Access Denied
+        </h2>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '1.1rem', maxWidth: '400px', marginBottom: '25px', lineHeight: '1.5' }}>
           This sector is highly restricted. Only authorized Super Administrators possess the cryptographic clearance to access this portal.
         </p>
         <button 
           onClick={() => navigate('/dashboard')} 
-          style={{ padding: '12px 24px', background: '#3b82f6', color: 'white', borderRadius: '8px', border: 'none', cursor: 'pointer', marginTop: '20px', fontWeight: 'bold', fontFamily: '"Space Grotesk", sans-serif' }}
+          style={{ padding: '12px 24px', background: 'var(--bg-hover)', border: '1px solid var(--border-color)', color: 'var(--text-primary)', borderRadius: '8px', cursor: 'pointer', fontSize: '1rem', fontWeight: 'bold' }}
         >
-          Return to Safety
+          Return to Dashboard
         </button>
       </div>
     );
@@ -151,10 +149,12 @@ function SuperAdminPortal() {
   };
 
   const getRoleColor = (role) => {
-    if (role === 'SuperAdmin') return { bg: 'rgba(245, 158, 11, 0.2)', color: '#f59e0b', border: '#f59e0b' };
-    if (role === 'Admin') return { bg: 'rgba(59, 130, 246, 0.2)', color: '#3b82f6', border: '#3b82f6' };
-    return { bg: 'rgba(16, 185, 129, 0.2)', color: '#10b981', border: '#10b981' };
+    if (role === 'SuperAdmin') return { bg: 'rgba(245, 158, 11, 0.1)', color: '#d97706' };
+    if (role === 'Admin') return { bg: 'rgba(59, 130, 246, 0.1)', color: '#2563eb' };
+    return { bg: 'rgba(16, 185, 129, 0.1)', color: '#059669' };
   };
+
+  const selectedUser = usersList.find(u => u.id === selectedUserId);
 
   return (
     <div className="super-admin-container">
@@ -162,12 +162,15 @@ function SuperAdminPortal() {
       {/* Header */}
       <div className="super-admin-header-row">
         <div className="super-admin-header-title">
-          <Crown size={40} color="#f59e0b" />
-          <h1>Super Admin Control</h1>
+          <h1>
+            <Crown size={32} color="#f59e0b" />
+            SuperAdmin Control
+          </h1>
+          <p>Manage system access, identities, and global permissions.</p>
         </div>
         <div className="header-stats">
           <div className="stat-chip">
-            <Users size={16} color="#94a3b8" />
+            <Users size={18} color="#94a3b8" />
             <span className="stat-label">Total Users</span>
             <span className="stat-value">{usersList.length}</span>
           </div>
@@ -186,11 +189,11 @@ function SuperAdminPortal() {
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
-        <div className="filters-group">
+        <div className="admin-tabs">
           {['All', 'Students', 'Admins', 'Pending'].map(filter => {
             let countLabel = null;
             if (filter === 'Admins') {
-              countLabel = <span className="filter-badge blue">{adminsCount}</span>;
+              countLabel = <span className="filter-badge">{adminsCount}</span>;
             } else if (filter === 'Pending' && pendingAdmins > 0) {
               countLabel = <span className="filter-badge yellow">{pendingAdmins}</span>;
             }
@@ -198,7 +201,7 @@ function SuperAdminPortal() {
             return (
               <button 
                 key={filter}
-                className={`filter-btn ${activeFilter === filter ? 'active' : ''}`}
+                className={`admin-tab ${activeFilter === filter ? 'active' : ''}`}
                 onClick={() => setActiveFilter(filter)}
               >
                 {filter} {countLabel}
@@ -219,20 +222,19 @@ function SuperAdminPortal() {
         </div>
 
         {filteredUsers.map(user => {
-          const isExpanded = expandedId === user.id;
+          const isSelected = selectedUserId === user.id;
           const roleColors = getRoleColor(user.role || 'Student');
-          const isPending = user.role === 'Admin' && (!user.isVerifiedAdmin || !user.isVerifiedID);
           const isFullyVerified = user.role === 'Admin' && user.isVerifiedAdmin && user.isVerifiedID;
           const isStudent = user.role !== 'Admin' && user.role !== 'SuperAdmin';
 
           return (
             <div 
               key={user.id} 
-              className={`user-row-wrapper role-${user.role || 'Student'} ${isExpanded ? 'expanded' : ''}`}
+              className={`user-row-wrapper ${isSelected ? 'selected' : ''}`}
             >
-              <div className="user-row" onClick={() => toggleRow(user.id)}>
+              <div className="user-row" onClick={() => setSelectedUserId(user.id)}>
                 <div className="cell-user">
-                  <div className="avatar" style={{ background: roleColors.bg, color: roleColors.color, border: `1px solid ${roleColors.border}` }}>
+                  <div className="avatar" style={{ background: roleColors.bg, color: roleColors.color }}>
                     {getInitials(user.name)}
                   </div>
                   <span className="user-name">{user.name || 'Anonymous Protocol'}</span>
@@ -241,7 +243,7 @@ function SuperAdminPortal() {
                 <div className="cell-email">{user.email}</div>
                 
                 <div className="cell-role">
-                  <span className="role-badge" style={{ background: roleColors.bg, color: roleColors.color, border: `1px solid ${roleColors.border}` }}>
+                  <span className="role-badge" style={{ background: roleColors.bg, color: roleColors.color }}>
                     {user.role || 'Student'}
                   </span>
                 </div>
@@ -258,175 +260,8 @@ function SuperAdminPortal() {
 
                 <div className="cell-actions">
                   <button className="btn-icon" title="Permanently Delete User" onClick={(e) => handleDeleteUser(user.id, user.name, e)}>
-                    <X size={18} />
+                    <Trash2 size={16} />
                   </button>
-                </div>
-              </div>
-
-              {/* Expanded Glass Panel */}
-              <div className={`expanded-panel-wrapper ${isExpanded ? 'open' : ''}`}>
-                <div className="expanded-panel-inner">
-                  <div className="expanded-panel">
-                    
-                    {/* Left Column: Access Settings */}
-                    <div className="panel-column">
-                      <h4 className="panel-title">System Access Parameters</h4>
-                      
-                      <div className="form-group">
-                        <label>Security Clearance Role</label>
-                        <select 
-                          className="mission-select"
-                          value={user.role || 'Student'}
-                          onChange={(e) => handleUpdateUser(user.id, 'role', e.target.value)}
-                        >
-                          <option value="Student">Student (Standard Access)</option>
-                          <option value="Admin">Admin (Upload Capabilities)</option>
-                          <option value="SuperAdmin">SuperAdmin (Master Control)</option>
-                        </select>
-                      </div>
-
-                      {user.role === 'Admin' && (
-                        <div className="form-group">
-                          <label>Administrative Designation</label>
-                          <select 
-                            className="mission-select"
-                            value={user.adminType || 'Teacher'}
-                            onChange={(e) => handleUpdateUser(user.id, 'adminType', e.target.value)}
-                          >
-                            <option value="Teacher">Teacher / Faculty</option>
-                            <option value="CR">Class Representative</option>
-                            <option value="ActiveContributor">Active Contributor</option>
-                          </select>
-                        </div>
-                      )}
-
-                      {(user.role === 'Admin' || user.role === 'SuperAdmin') && (
-                        <>
-                          <div className="toggle-wrapper">
-                            <span className="toggle-label">Console Access Authorized</span>
-                            <label className="mission-switch">
-                              <input 
-                                type="checkbox" 
-                                checked={user.isVerifiedAdmin || false}
-                                onChange={(e) => handleUpdateUser(user.id, 'isVerifiedAdmin', e.target.checked)}
-                              />
-                              <span className="mission-slider"></span>
-                            </label>
-                          </div>
-                          
-                          <div className="toggle-wrapper">
-                            <span className="toggle-label">Identity Cryptographically Verified</span>
-                            <label className="mission-switch">
-                              <input 
-                                type="checkbox" 
-                                checked={user.isVerifiedID || false}
-                                onChange={(e) => handleUpdateUser(user.id, 'isVerifiedID', e.target.checked)}
-                              />
-                              <span className="mission-slider"></span>
-                            </label>
-                          </div>
-                        </>
-                      )}
-                    </div>
-
-                    {/* Right Column: Account Info & Danger Zone */}
-                    <div className="panel-column">
-                      <h4 className="panel-title">Node Diagnostics & Editing</h4>
-                      
-                      <div className="form-group">
-                        <label>User Identity (Name)</label>
-                        <input 
-                          type="text" 
-                          className="mission-input"
-                          defaultValue={user.name || ''}
-                          onBlur={(e) => {
-                            if (e.target.value !== user.name) handleUpdateUser(user.id, 'name', e.target.value);
-                          }}
-                        />
-                      </div>
-                      
-                      <div className="form-group">
-                        <label>Secure Comm (Email)</label>
-                        <input 
-                          type="email" 
-                          className="mission-input"
-                          defaultValue={user.email || ''}
-                          onBlur={(e) => {
-                            if (e.target.value !== user.email) handleUpdateUser(user.id, 'email', e.target.value);
-                          }}
-                        />
-                      </div>
-
-                      <div className="form-group">
-                        <label>Enrollment / Roll Number</label>
-                        <input 
-                          type="text" 
-                          className="mission-input"
-                          placeholder="e.g. 250348004012"
-                          defaultValue={user.enrollmentNumber || user.rollNumber || ''}
-                          onBlur={(e) => {
-                            const val = e.target.value;
-                            if (val !== user.enrollmentNumber || val !== user.rollNumber) {
-                              handleUpdateUser(user.id, 'enrollmentNumber', val);
-                              handleUpdateUser(user.id, 'rollNumber', val);
-                            }
-                          }}
-                        />
-                      </div>
-
-                      <div className="form-group">
-                        <label>Program ID</label>
-                        <input 
-                          type="text" 
-                          className="mission-input"
-                          placeholder="e.g. btech-mtech-cybersecurity"
-                          defaultValue={user.programId || ''}
-                          onBlur={(e) => {
-                            if (e.target.value !== user.programId) handleUpdateUser(user.id, 'programId', e.target.value);
-                          }}
-                        />
-                      </div>
-
-                      <div className="form-group">
-                        <label>Semester ID</label>
-                        <input 
-                          type="text" 
-                          className="mission-input"
-                          placeholder="e.g. sem-3"
-                          defaultValue={user.semesterId || ''}
-                          onBlur={(e) => {
-                            if (e.target.value !== user.semesterId) handleUpdateUser(user.id, 'semesterId', e.target.value);
-                          }}
-                        />
-                      </div>
-
-                      <div className="form-group">
-                        <label>Academic Batch</label>
-                        <input 
-                          type="text" 
-                          className="mission-input"
-                          placeholder="e.g. 2025-2030"
-                          defaultValue={user.batch || ''}
-                          onBlur={(e) => {
-                            if (e.target.value !== user.batch) handleUpdateUser(user.id, 'batch', e.target.value);
-                          }}
-                        />
-                      </div>
-
-                      <div className="info-row" style={{ marginTop: '20px' }}>
-                        <span className="info-label">Unique UID</span>
-                        <span className="info-value">{user.id}</span>
-                      </div>
-
-                      <button 
-                        className="btn-danger-glow" 
-                        onClick={(e) => handleDeleteUser(user.id, user.name, e)}
-                      >
-                        <Trash2 size={18} /> Terminate Node (Remove Account)
-                      </button>
-                    </div>
-
-                  </div>
                 </div>
               </div>
             </div>
@@ -434,11 +269,184 @@ function SuperAdminPortal() {
         })}
         
         {filteredUsers.length === 0 && (
-          <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)', background: 'rgba(30, 41, 59, 0.4)', borderRadius: '12px', border: '1px dashed rgba(255,255,255,0.1)' }}>
-            No entities found matching current parameters.
+          <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)', background: 'var(--bg-card)', borderRadius: '12px', border: '1px dashed var(--border-color)' }}>
+            No users found matching current parameters.
           </div>
         )}
       </div>
+
+      {/* Side Drawer Overlay and Content */}
+      <AnimatePresence>
+        {selectedUserId && selectedUser && (
+          <div className="side-drawer-overlay" onClick={() => setSelectedUserId(null)}>
+            <motion.div 
+              className="side-drawer"
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+              onClick={(e) => e.stopPropagation()} // Prevent closing when clicking inside drawer
+            >
+              <div className="drawer-header">
+                <h3>Edit User Profile</h3>
+                <button className="btn-close" onClick={() => setSelectedUserId(null)}>
+                  <X size={20} />
+                </button>
+              </div>
+              
+              <div className="drawer-content">
+                
+                {/* Section 1: Access Settings */}
+                <div className="drawer-section">
+                  <h4 className="drawer-section-title">System Access</h4>
+                  
+                  <div className="form-group">
+                    <label>Security Clearance Role</label>
+                    <select 
+                      className="custom-select input-role"
+                      value={selectedUser.role || 'Student'}
+                      onChange={(e) => handleUpdateUser(selectedUser.id, 'role', e.target.value)}
+                    >
+                      <option value="Student">Student (Standard Access)</option>
+                      <option value="Admin">Admin (Upload Capabilities)</option>
+                      <option value="SuperAdmin">SuperAdmin (Master Control)</option>
+                    </select>
+                  </div>
+
+                  {selectedUser.role === 'Admin' && (
+                    <div className="form-group">
+                      <label>Administrative Designation</label>
+                      <select 
+                        className="custom-select input-role"
+                        value={selectedUser.adminType || 'Teacher'}
+                        onChange={(e) => handleUpdateUser(selectedUser.id, 'adminType', e.target.value)}
+                      >
+                        <option value="Teacher">Teacher / Faculty</option>
+                        <option value="CR">Class Representative</option>
+                        <option value="ActiveContributor">Active Contributor</option>
+                      </select>
+                    </div>
+                  )}
+
+                  {(selectedUser.role === 'Admin' || selectedUser.role === 'SuperAdmin') && (
+                    <>
+                      <div className="toggle-wrapper">
+                        <span className="toggle-label">Console Access Authorized</span>
+                        <label className="mission-switch">
+                          <input 
+                            type="checkbox" 
+                            checked={selectedUser.isVerifiedAdmin || false}
+                            onChange={(e) => handleUpdateUser(selectedUser.id, 'isVerifiedAdmin', e.target.checked)}
+                          />
+                          <span className="mission-slider"></span>
+                        </label>
+                      </div>
+                      
+                      <div className="toggle-wrapper">
+                        <span className="toggle-label">Identity Cryptographically Verified</span>
+                        <label className="mission-switch">
+                          <input 
+                            type="checkbox" 
+                            checked={selectedUser.isVerifiedID || false}
+                            onChange={(e) => handleUpdateUser(selectedUser.id, 'isVerifiedID', e.target.checked)}
+                          />
+                          <span className="mission-slider"></span>
+                        </label>
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                {/* Section 2: Account Info */}
+                <div className="drawer-section">
+                  <h4 className="drawer-section-title">Node Diagnostics</h4>
+                  
+                  <div className="form-group">
+                    <label>User Identity (Name)</label>
+                    <input 
+                      type="text" 
+                      className="custom-input input-identity"
+                      value={selectedUser.name || ''}
+                      onChange={(e) => handleUpdateUser(selectedUser.id, 'name', e.target.value)}
+                    />
+                  </div>
+                  
+                  <div className="form-group">
+                    <label>Secure Comm (Email)</label>
+                    <input 
+                      type="email" 
+                      className="custom-input input-comm"
+                      value={selectedUser.email || ''}
+                      onChange={(e) => handleUpdateUser(selectedUser.id, 'email', e.target.value)}
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label>Enrollment / Roll Number</label>
+                    <input 
+                      type="text" 
+                      className="custom-input input-academic"
+                      placeholder="e.g. 250348004012"
+                      value={selectedUser.enrollmentNumber || selectedUser.rollNumber || ''}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        handleUpdateUser(selectedUser.id, 'enrollmentNumber', val);
+                        handleUpdateUser(selectedUser.id, 'rollNumber', val);
+                      }}
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label>Program ID</label>
+                    <input 
+                      type="text" 
+                      className="custom-input input-academic"
+                      placeholder="e.g. btech-mtech-cybersecurity"
+                      value={selectedUser.programId || ''}
+                      onChange={(e) => handleUpdateUser(selectedUser.id, 'programId', e.target.value)}
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label>Semester ID</label>
+                    <input 
+                      type="text" 
+                      className="custom-input input-academic"
+                      placeholder="e.g. sem-3"
+                      value={selectedUser.semesterId || ''}
+                      onChange={(e) => handleUpdateUser(selectedUser.id, 'semesterId', e.target.value)}
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label>Academic Batch</label>
+                    <input 
+                      type="text" 
+                      className="custom-input input-academic"
+                      placeholder="e.g. 2025-2030"
+                      value={selectedUser.batch || ''}
+                      onChange={(e) => handleUpdateUser(selectedUser.id, 'batch', e.target.value)}
+                    />
+                  </div>
+
+                  <div className="info-row">
+                    <span className="info-label">Unique UID</span>
+                    <span className="info-value">{selectedUser.id}</span>
+                  </div>
+
+                  <button 
+                    className="btn-danger" 
+                    onClick={(e) => handleDeleteUser(selectedUser.id, selectedUser.name, e)}
+                  >
+                    <Trash2 size={18} /> Terminate Node (Remove Account)
+                  </button>
+                </div>
+
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
     </div>
   );
