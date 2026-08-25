@@ -189,7 +189,14 @@ function Login() {
           
           <motion.div className="hero-branding" initial={{ opacity: 0, scale: 0.95, y: 15 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.1, ease: "easeOut" }}>
             <div className="branding-row">
-              <img src={logoImage} alt="ForenSync Logo" className="hero-logo-img" />
+              <img 
+                src={logoImage} 
+                alt="ForenSync Logo" 
+                className="hero-logo-img" 
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
+              />
               <h1 className="hero-title">ForenSync.</h1>
             </div>
           </motion.div>

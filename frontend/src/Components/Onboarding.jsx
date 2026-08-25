@@ -148,7 +148,7 @@ function Onboarding() {
       <div className="onboarding-card">
         
         <div className="onboarding-header">
-          <img src={logoImage} alt="ForenSync Logo" className="onboarding-logo" />
+          <img src={logoImage} alt="ForenSync Logo" className="onboarding-logo" loading="eager" decoding="async" />
           <h2>Complete Your Profile</h2>
           <p>Let's personalize your ForenSync experience.</p>
         </div>

@@ -10,7 +10,7 @@ function Sidebar({ user }) {
   return (
     <aside className="app-sidebar">
       <div className="sidebar-brand">
-        <img src={side_bar_logo} alt="ForenSync Logo" className="brand-logo" />
+        <img src={side_bar_logo} alt="ForenSync Logo" className="brand-logo" loading="eager" decoding="async" />
         <h2>ForenSync.</h2>
       </div>
 
