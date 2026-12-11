@@ -77,6 +77,11 @@ app.use(express.json());
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 const upload = multer({ storage: multer.memoryStorage() });
 
+// Lightweight health check for pre-warming and uptime monitors
+app.get('/api/health', (req, res) => {
+    res.status(200).json({ ok: true, timestamp: Date.now() });
+});
+
 // ==========================================
 // AI DOCUMENT INGESTION
 // ==========================================

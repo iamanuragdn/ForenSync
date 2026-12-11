@@ -13,6 +13,7 @@ function Subjects() {
   const [user, setUser] = useState(null);
   const [subjects, setSubjects] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [slowLoad, setSlowLoad] = useState(false);
   const [semesterDates, setSemesterDates] = useState(null);
   const [showAttendance, setShowAttendance] = useState(false);
   const [showCgpaDetails, setShowCgpaDetails] = useState(false);
@@ -40,20 +41,52 @@ function Subjects() {
 
     console.log('FIREBASE QUERY PATH:', selectedCourse, viewingSemester);
 
+    const cacheKey = `forensync_subjects_${selectedCourse}_${viewingSemester}`;
+    let hasCached = false;
+    try {
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) {
+        const parsedCache = JSON.parse(cached);
+        if (Array.isArray(parsedCache) && parsedCache.length > 0) {
+          setSubjects(parsedCache);
+          setLoading(false);
+          hasCached = true;
+        }
+      }
+    } catch {
+      // Ignore malformed cache
+    }
+
+    const slowTimer = !hasCached ? setTimeout(() => setSlowLoad(true), 4000) : null;
+
     fetch(`${import.meta.env.VITE_API_URL}/syllabus/${selectedCourse}/${viewingSemester}`)
       .then(res => res.json())
       .then(data => {
         if (data.subjects && !data.error) {
           setSubjects(data.subjects);
-        } else {
+          try {
+            localStorage.setItem(cacheKey, JSON.stringify(data.subjects));
+          } catch {
+            // Ignore storage quota errors
+          }
+        } else if (!hasCached) {
           setSubjects([]);
         }
         setLoading(false);
+        setSlowLoad(false);
       })
-      .catch(err => {
-        setSubjects([]);
+      .catch(() => {
+        if (!hasCached) setSubjects([]);
         setLoading(false);
+        setSlowLoad(false);
+      })
+      .finally(() => {
+        if (slowTimer) clearTimeout(slowTimer);
       });
+
+    return () => {
+      if (slowTimer) clearTimeout(slowTimer);
+    };
   }, [navigate, selectedCourse, viewingSemester]);
 
   useEffect(() => {
@@ -148,7 +181,7 @@ function Subjects() {
   const displayCgpa = calcCgpa || user?.cgpa || "--";
 
   return (
-    <Skeleton name="subjects-dashboard" loading={loading} fallback={<div className="home-dashboard" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '60vh' }}><LoadingState text="Loading your dashboard..." /></div>}>
+    <Skeleton name="subjects-dashboard" loading={loading} fallback={<div className="home-dashboard" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '60vh' }}><LoadingState text={slowLoad ? "Waking up server (first load may take ~20–30s)..." : "Loading your dashboard..."} /></div>}>
       <div className="home-dashboard">
 
         <div className="dashboard-left">
