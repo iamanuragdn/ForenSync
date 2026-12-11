@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
 import { GraduationCap, CalendarDays, FileText, Rocket, CheckCircle, Lock, ChevronDown, ChevronUp } from 'lucide-react';
@@ -10,6 +10,7 @@ import { doc, setDoc, getDoc, collection, query, where, getDocs } from 'firebase
 
 function Exams() {
   const navigate = useNavigate();
+  const calendarRef = useRef(null);
   const [date, setDate] = useState(new Date()); 
   const [viewedMonth, setViewedMonth] = useState(new Date());
   const [showAllExams, setShowAllExams] = useState(false);
@@ -205,6 +206,21 @@ function Exams() {
           <span className="graduation-icon"><GraduationCap size={28} /></span>
           <h2>Exam Schedule</h2>
         </div>
+
+        <button
+          type="button"
+          className="mobile-calendar-jump-btn"
+          onClick={() => calendarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+        >
+          <span className="mini-cal-icon" aria-hidden="true">
+            <span className="mini-cal-month">{viewedMonth.toLocaleDateString('en-US', { month: 'short' }).toUpperCase()}</span>
+            <span className="mini-cal-day">{date.getDate()}</span>
+          </span>
+          <span className="mini-cal-text">
+            <strong>Calendar</strong>
+            <span>View dates ↓</span>
+          </span>
+        </button>
       </div>
 
       <div className="exams-content-layout">
@@ -254,6 +270,9 @@ function Exams() {
                       <h4>{exam.name}</h4>
                       <p className="exam-date">{new Date(exam.examDate).toDateString()}</p>
                       <p className="exam-meta">{exam.time}</p>
+                      <p className="exam-mobile-datetime">
+                        {new Date(exam.examDate).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} • {exam.time}
+                      </p>
                     </div>
                     <div className="exam-action" style={{ display: 'flex', gap: '10px' }}>
                       <button className="btn-view-details" onClick={() => navigate(`/syllabus/${selectedProgram}/${selectedSemester}/${encodeURIComponent(exam.code)}`)} style={{ display: 'flex', alignItems: 'center', gap: '4px', justifyContent: 'center' }}>
@@ -334,7 +353,7 @@ function Exams() {
 
         </div>
 
-        <div className="exams-calendar-section">
+        <div className="exams-calendar-section" ref={calendarRef}>
           <div className="calendar-widget">
             <Calendar 
               onChange={(newDate) => {

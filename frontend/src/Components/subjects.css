@@ -26,6 +26,11 @@
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.02);
 }
 
+.mobile-next-exam-card,
+.mobile-semester-progress {
+  display: none;
+}
+
 .welcome-content { max-width: 65%; }
 
 .welcome-badge {
@@ -434,16 +439,22 @@
 
   .welcome-banner {
     order: 1;
-    flex-direction: row !important; 
-    padding: 16px;
-    align-items: center;
+    flex-direction: row !important;
+    flex-wrap: wrap;
+    padding: 14px;
+    align-items: stretch;
     justify-content: space-between;
     text-align: left !important;
     gap: 12px;
   }
   
   .welcome-content {
-    max-width: 100%; 
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
   }
 
   .progress-circle-container {
@@ -451,26 +462,141 @@
   }
   
   .welcome-content h1 {
-    font-size: 1.35rem; 
+    font-size: 1.3rem; 
     margin: 6px 0 4px 0;
   }
   
   .welcome-content p {
-    font-size: 0.85rem; 
+    font-size: 0.78rem; 
+    line-height: 1.35;
     margin-bottom: 0; 
   }
 
+  .mobile-next-exam-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex: 0 0 44%;
+    min-width: 140px;
+    max-width: 165px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(74, 101, 131, 0.32);
+    background: linear-gradient(145deg, rgba(74, 101, 131, 0.09), rgba(74, 101, 131, 0.02));
+    box-shadow: 0 0 0 1px rgba(74, 101, 131, 0.08), 0 6px 16px rgba(74, 101, 131, 0.14);
+    text-align: left;
+    cursor: pointer;
+    color: var(--text-primary);
+    gap: 4px;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .mobile-next-exam-card:active {
+    transform: scale(0.98);
+  }
+
+  .mobile-next-exam-card.urgent {
+    border-color: rgba(239, 68, 68, 0.45);
+    background: linear-gradient(145deg, rgba(239, 68, 68, 0.1), rgba(239, 68, 68, 0.02));
+    box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.12), 0 6px 16px rgba(239, 68, 68, 0.16);
+  }
+
+  .mobile-exam-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--accent-blue);
+  }
+
+  .mobile-next-exam-card.urgent .mobile-exam-label {
+    color: #ef4444;
+  }
+
+  .mobile-exam-days {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    line-height: 1;
+  }
+
+  .mobile-exam-days strong {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--text-primary);
+  }
+
+  .mobile-exam-days span {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  .mobile-exam-subject {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .mobile-exam-link {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--accent-blue);
+    margin-top: 2px;
+  }
+
+  .mobile-semester-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    flex: 0 0 100%;
+    width: 100%;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-color);
+  }
+
+  .mobile-semester-progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+
+  .mobile-semester-progress-header strong {
+    color: var(--text-primary);
+    font-weight: 700;
+  }
+
+  .mobile-semester-progress-track {
+    width: 100%;
+    height: 4px;
+    background: var(--border-color);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .mobile-semester-progress-fill {
+    height: 100%;
+    background: var(--accent-blue);
+    border-radius: 999px;
+    transition: width 0.4s ease;
+  }
+
   .next-exam-widget {
-    order: 2;
-    padding: 16px;
-  }
-
-  .next-exam-widget .countdown {
-    margin: 10px 0 12px 0;
-  }
-
-  .next-exam-widget .countdown h2 {
-    font-size: 2rem;
+    display: none;
   }
 
   .section-header {

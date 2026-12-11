@@ -209,6 +209,43 @@ function Subjects() {
                 </div>
               </div>
             )}
+
+            <button
+              type="button"
+              className={`mobile-next-exam-card${nextExam && nextExam.daysLeft <= 7 ? ' urgent' : ''}`}
+              onClick={() => navigate('/exams')}
+            >
+              <span className="mobile-exam-label">
+                <Clock size={12} /> Next Exam
+              </span>
+              {nextExam ? (
+                <>
+                  <div className="mobile-exam-days">
+                    <strong>{nextExam.daysLeft < 10 ? `0${nextExam.daysLeft}` : nextExam.daysLeft}</strong>
+                    <span>days</span>
+                  </div>
+                  <span className="mobile-exam-subject">{nextExam.name}</span>
+                </>
+              ) : (
+                <span className="mobile-exam-subject">No upcoming exams</span>
+              )}
+              <span className="mobile-exam-link">View Details →</span>
+            </button>
+
+            {!isPureFaculty && (
+              <div className="mobile-semester-progress">
+                <div className="mobile-semester-progress-header">
+                  <span>Semester Progress</span>
+                  <strong>{progressPercentage}%</strong>
+                </div>
+                <div className="mobile-semester-progress-track">
+                  <div
+                    className="mobile-semester-progress-fill"
+                    style={{ width: `${progressPercentage}%` }}
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', marginTop: '30px', flexWrap: 'wrap', gap: '15px' }}>

@@ -582,8 +582,80 @@
   box-shadow: 0 4px 6px rgba(74, 101, 131, 0.3);
 }
 
+.mobile-calendar-jump-btn,
+.exam-mobile-datetime {
+  display: none;
+}
+
 /* TABLET VIEW (iPads & Narrow Screens) */
 @media (max-width: 1024px) {
+  .mobile-calendar-jump-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px 6px 6px;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-card);
+    color: var(--text-primary);
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    transition: all 0.15s ease;
+  }
+
+  .mobile-calendar-jump-btn:active {
+    transform: scale(0.97);
+    background: var(--bg-hover);
+  }
+
+  .mini-cal-icon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 30px;
+    border-radius: 7px;
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    background: var(--bg-app);
+    line-height: 1;
+  }
+
+  .mini-cal-month {
+    width: 100%;
+    text-align: center;
+    background: var(--accent-blue);
+    color: #ffffff;
+    font-size: 0.52rem;
+    font-weight: 700;
+    padding: 2px 0;
+    letter-spacing: 0.4px;
+  }
+
+  .mini-cal-day {
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    padding: 3px 0;
+  }
+
+  .mini-cal-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.15;
+  }
+
+  .mini-cal-text strong {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .mini-cal-text span {
+    font-size: 0.64rem;
+    font-weight: 600;
+    color: var(--accent-blue);
+  }
   .exams-content-layout {
     flex-direction: column !important;
     gap: 24px;
@@ -606,7 +678,11 @@
   }
 
   .exams-page-header {
-    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
   }
 
   .header-title-box h2 {
@@ -614,56 +690,85 @@
   }
 
   .exam-card {
-    flex-direction: column;
-    text-align: center;
+    display: grid;
+    grid-template-columns: 54px 1fr;
+    gap: 10px 12px;
+    text-align: left;
     align-items: center;
-    padding: 16px;
-    gap: 12px;
+    padding: 14px;
   }
 
   .exam-card .days-box {
-    height: 70px;
-    width: 70px;
+    height: 54px;
+    width: 54px;
+    border-radius: 10px;
   }
 
   .exam-card .days-box h2 {
-    font-size: 22px;
+    font-size: 1.2rem;
+    line-height: 1;
+  }
+
+  .exam-card .days-box p {
+    font-size: 0.55rem;
+    margin-top: 2px;
   }
 
   .exam-details {
     width: 100%;
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: flex-start;
+    text-align: left;
+    min-width: 0;
+  }
+
+  .exam-action {
+    grid-column: 1 / -1;
+    width: 100%;
+    display: flex;
+    gap: 8px !important;
+  }
+
+  .exam-action .btn-view-details,
+  .exam-action .btn-prepare {
+    flex: 1;
+    padding: 8px 10px;
+    font-size: 0.8rem;
   }
 
   .exam-card-past {
     flex-direction: column;
     align-items: flex-start;
-    padding: 16px;
-    gap: 12px;
+    padding: 14px;
+    gap: 10px;
   }
 
   .past-details {
     flex-direction: column;
     align-items: flex-start;
-    gap: 8px;
+    gap: 6px;
     width: 100%;
   }
 
   .exam-details h4 {
-    margin: 6px 0 2px 0; 
-    font-size: 1.05rem; 
+    margin: 4px 0 2px 0; 
+    font-size: 0.96rem;
+    line-height: 1.25;
   }
 
-  .exam-details .exam-date {
-    font-size: 0.85rem;
-    margin-bottom: 2px;
-  }
-  
+  .exam-code,
+  .exam-details .exam-date,
   .exam-details .exam-meta {
-    font-size: 0.8rem;
-    margin-bottom: 12px;
+    display: none;
+  }
+
+  .exam-mobile-datetime {
+    display: block;
+    font-size: 0.76rem;
+    color: var(--text-secondary);
+    margin: 2px 0 0 0;
+    font-weight: 500;
   }
 
   .btn-review-past {
@@ -674,9 +779,9 @@
   }
 
   .exam-details > div[style*="display: flex"] {
-    justify-content: center;
+    justify-content: flex-start;
     flex-wrap: wrap;
-    gap: 8px !important;
+    gap: 6px !important;
   }
 }
 
