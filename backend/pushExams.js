@@ -67,8 +67,22 @@ async function seedExams() {
               console.error(`[ERROR] Failed to update exam: ${exam.name} (${exam.type}):`, err);
               failCount++;
             });
+
+          const topLevelDocId = `${exam.code}-${semesterId}`;
+          const topLevelWritePromise = db.collection("exams").doc(topLevelDocId).set({
+            programId,
+            semesterId,
+            subjectCode: exam.code,
+            subjectName: exam.name,
+            date: exam.examDate,
+            time: exam.time,
+            type: exam.type,
+            fullMarks: exam.fullMarks || 100,
+            colorClass: exam.colorClass || 'exam-blue',
+            dotColor: exam.dotColor || '#3b82f6'
+          }, { merge: true });
             
-          promises.push(writePromise);
+          promises.push(writePromise, topLevelWritePromise);
         }
       }
     }

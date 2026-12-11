@@ -144,6 +144,69 @@ const examData = {
         colorClass: 'exam-yellow',
         dotColor: '#eab308'
       }
+    ],
+    "sem-3": [
+      // ----------------- END SEMESTERS -----------------
+      {
+        code: 'CTBT-BSC-301',
+        name: 'Engineering Mathematics - 3',
+        examDate: '2026-12-23',
+        type: 'CA4 (End Semester)',
+        fullMarks: 100,
+        time: '02:30 PM - 05:30 PM',
+        colorClass: 'exam-blue',
+        dotColor: '#3b82f6'
+      },
+      {
+        code: 'CTBT-ESC-301',
+        name: 'Essentials of Cyber Security',
+        examDate: '2026-12-24',
+        type: 'CA4 (End Semester)',
+        fullMarks: 100,
+        time: '02:30 PM - 05:30 PM',
+        colorClass: 'exam-green',
+        dotColor: '#22c55e'
+      },
+      {
+        code: 'CTBT-PCC-301',
+        name: 'Data Structure & Algorithms',
+        examDate: '2026-12-28',
+        type: 'CA4 (End Semester)',
+        fullMarks: 100,
+        time: '02:30 PM - 05:30 PM',
+        colorClass: 'exam-yellow',
+        dotColor: '#eab308'
+      },
+      {
+        code: 'CTBT-PCC-302',
+        name: 'Database Management Systems',
+        examDate: '2026-12-29',
+        type: 'CA4 (End Semester)',
+        fullMarks: 100,
+        time: '02:30 PM - 05:30 PM',
+        colorClass: 'exam-red',
+        dotColor: '#ef4444'
+      },
+      {
+        code: 'CTBT-PCC-303',
+        name: 'Computer Programming with Python',
+        examDate: '2026-12-30',
+        type: 'CA4 (End Semester)',
+        fullMarks: 100,
+        time: '02:30 PM - 05:30 PM',
+        colorClass: 'exam-blue',
+        dotColor: '#3b82f6'
+      },
+      {
+        code: 'CTBT-PCC-304',
+        name: 'Computer Organization & Microprocessors',
+        examDate: '2026-12-31',
+        type: 'CA4 (End Semester)',
+        fullMarks: 100,
+        time: '02:30 PM - 05:30 PM',
+        colorClass: 'exam-green',
+        dotColor: '#22c55e'
+      }
     ]
   },
   
