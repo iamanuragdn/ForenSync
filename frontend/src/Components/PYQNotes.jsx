@@ -46,6 +46,11 @@ function groupFilesByExam(files) {
   return groups;
 }
 
+function formatPYQDisplayName(name) {
+  if (typeof name !== 'string') return '';
+  return name.replace(/^CA\s*[1-4]\s*\/\s*/i, '');
+}
+
 function PYQNotes() {
   const { programId, semesterId, subjectId } = useParams();
   const [searchParams] = useSearchParams();
@@ -201,8 +206,8 @@ function PYQNotes() {
               </div>
 
               <div className="file-info" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-                <span className="file-name" title={file.name} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: '600', color: 'var(--text-primary)' }}>
-                  {file.name}
+                <span className="file-name" title={formatPYQDisplayName(file.name)} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: '600', color: 'var(--text-primary)' }}>
+                  {formatPYQDisplayName(file.name)}
                 </span>
               </div>
 
