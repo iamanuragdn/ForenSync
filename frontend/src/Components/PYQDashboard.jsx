@@ -59,6 +59,40 @@ useEffect(() => {
       });
   }, [selectedCourse, selectedSemester]); // Removed selectedExam from dependencies
 
+  const renderSubjectCard = (subject, index) => {
+    const IconComponent = subjectIconMap[subject.id] || FallbackIcon;
+    return (
+      <motion.div
+        key={subject.id}
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: index * 0.05, ease: 'easeOut' }}
+      >
+        <Link
+          to={`/pyq/${selectedCourse}/${selectedSemester}/${subject.id}`}
+          className={`subject-card${subject.isLegacy ? ' legacy-subject-card' : ''}`}
+          style={{ position: 'relative' }}
+        >
+          {subject.isLegacy ? (
+            <span className="pyq-status-dot legacy-badge">Archived</span>
+          ) : subject.hasPYQs ? (
+            <span className="pyq-status-dot available">✓ Available</span>
+          ) : (
+            <span className="pyq-status-dot unavailable">Empty</span>
+          )}
+          <div className="subject-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <IconComponent size={20} />
+          </div>
+          <div className="subject-info">
+            <h3>{subject.name}</h3>
+            <p>{subject.teacher || (subject.isLegacy ? "Previous Curriculum" : "NFSU")}</p>
+            <span className="subject-code">{subject.id}</span>
+          </div>
+        </Link>
+      </motion.div>
+    );
+  };
+
   return (
     <motion.div 
       className="home-container"
@@ -108,39 +142,23 @@ useEffect(() => {
 
       <Skeleton name="pyq-dashboard" loading={loading}>
       {subjects.length > 0 ? (
-        <div className="subjects-grid">
-          {subjects.map((subject, index) => {
-            const IconComponent = subjectIconMap[subject.id] || FallbackIcon;
-            return (
-              <motion.div 
-                key={subject.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: index * 0.05, ease: 'easeOut' }}
-              >
-                <Link 
-                  to={`/pyq/${selectedCourse}/${selectedSemester}/${subject.id}`} 
-                  className="subject-card"
-                  style={{ position: 'relative' }}
-                >
-                  {subject.hasPYQs ? (
-                    <span className="pyq-status-dot available">✓ Available</span>
-                  ) : (
-                    <span className="pyq-status-dot unavailable">Empty</span>
-                  )}
-                  <div className="subject-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <IconComponent size={20} />
-                  </div>
-                  <div className="subject-info">
-                  <h3>{subject.name}</h3>
-                  <p>{subject.teacher || "NFSU"}</p>
-                  <span className="subject-code">{subject.id}</span>
-                </div>
-                </Link>
-              </motion.div>
-            );
-          })}
-        </div>
+        <>
+          <div className="subjects-grid">
+            {subjects.filter(s => !s.isLegacy).map(renderSubjectCard)}
+          </div>
+
+          {subjects.some(s => s.isLegacy) && (
+            <div className="legacy-pyq-section">
+              <div className="legacy-pyq-header">
+                <h3>Previous Curriculum Subjects</h3>
+                <p>Archived papers from subjects that were replaced or moved in newer semesters.</p>
+              </div>
+              <div className="subjects-grid">
+                {subjects.filter(s => s.isLegacy).map(renderSubjectCard)}
+              </div>
+            </div>
+          )}
+        </>
       ) : (
         <div className="empty-state">
            <p>No subjects found for {selectedSemester} yet.</p>

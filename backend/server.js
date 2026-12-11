@@ -291,6 +291,17 @@ function sanitizeSubjectCode(text) {
     return clean.replace(/[^A-Za-z0-9\-]/g, '');
 }
 
+function resolveSubjectMetadata(subjectCode) {
+    if (typeof subjectCode === 'string' && subjectCode.startsWith('OLD-')) {
+        return { name: 'Old / Changed Subjects', isLegacy: true };
+    }
+    const mappedName = subjectDictionary[subjectCode];
+    if (!mappedName) {
+        console.warn(`⚠️ Warning: Dictionary is missing a mapping for subject code: ${subjectCode}. Falling back to default.`);
+    }
+    return { name: mappedName || subjectCode, isLegacy: false };
+}
+
 async function fetchAllFilesRecursively(folderId, drive, pathPrefix = "", parentFolderName = null) {
     let allFiles = [];
     try {
@@ -402,11 +413,7 @@ app.post("/api/sync-drive", async (req, res) => {
                     for (const subj of subjects) {
                         const sanitizedSubjectName = sanitizeSubjectCode(subj.name);
 
-                        let mappedName = subjectDictionary[sanitizedSubjectName];
-                        if (!mappedName) {
-                            console.warn(`⚠️ Warning: Dictionary is missing a mapping for subject code: ${sanitizedSubjectName}. Falling back to default.`);
-                            mappedName = sanitizedSubjectName;
-                        }
+                        const { name: mappedName, isLegacy } = resolveSubjectMetadata(sanitizedSubjectName);
 
                         // FIX: Ensure subject parent document is not a ghost document, so it can be listed!
                         const subjectRef = db.collection("subjects").doc(sanitizedSubjectName);
@@ -414,6 +421,7 @@ app.post("/api/sync-drive", async (req, res) => {
                             name: mappedName,
                             course: prog.name,
                             semester: sem.name,
+                            ...(isLegacy ? { isLegacy: true } : {}),
                             lastSynced: admin.firestore.FieldValue.serverTimestamp()
                         }, { merge: true });
 
@@ -1203,8 +1211,15 @@ app.post('/api/admin/sync', async (req, res) => {
         if (!subjFolder) throw new Error(`Subject folder '${finalSubjectId}' not found in Drive`);
 
         // FIX: Create parent subject metadata to prevent Ghost Documents
+        const { name: resolvedName, isLegacy } = resolveSubjectMetadata(finalSubjectId);
         const subjectDocRef = db.collection("subjects").doc(finalSubjectId);
-        await subjectDocRef.set({ name: subjFolder.name, lastSynced: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+        await subjectDocRef.set({
+            name: resolvedName || subjFolder.name,
+            course: programId,
+            semester: semesterId,
+            ...(isLegacy ? { isLegacy: true } : {}),
+            lastSynced: admin.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
 
         // First, fetch the current list of files from the Google Drive subject folder
         const driveFiles = await fetchAllFilesRecursively(subjFolder.id, drive);
@@ -1304,11 +1319,7 @@ app.post('/api/admin/sync-global', async (req, res) => {
                                 for (const subj of subjects) {
                                     const sanitizedSubjectName = sanitizeSubjectCode(subj.name);
 
-                                    let mappedName = subjectDictionary[sanitizedSubjectName];
-                                    if (!mappedName) {
-                                        console.warn(`⚠️ Warning: Dictionary is missing a mapping for subject code: ${sanitizedSubjectName}. Falling back to default.`);
-                                        mappedName = sanitizedSubjectName;
-                                    }
+                                    const { name: mappedName, isLegacy } = resolveSubjectMetadata(sanitizedSubjectName);
 
                                     console.log(`\n[SYNC] Scanning: ${prog.name} -> ${sem.name} -> ${type.name} -> ${sanitizedSubjectName}`);
                                     try {
@@ -1318,6 +1329,7 @@ app.post('/api/admin/sync-global', async (req, res) => {
                                             name: mappedName,
                                             course: prog.name,
                                             semester: sem.name,
+                                            ...(isLegacy ? { isLegacy: true } : {}),
                                             lastSynced: admin.firestore.FieldValue.serverTimestamp()
                                         }, { merge: true });
 
@@ -1722,10 +1734,34 @@ app.get('/api/programs/:programId/semesters/:semesterId/exams/:examType/subjects
                 code: doc.data().code || doc.id,
                 name: doc.data().name || "Unnamed Subject",
                 teacher: doc.data().teacher || null,
-                hasPYQs: !pyqSnapshot.empty
+                hasPYQs: !pyqSnapshot.empty,
+                isLegacy: Boolean(doc.data().isLegacy)
             };
         }));
-        res.json(subjects);
+
+        // Also include legacy/changed-curriculum PYQ archives for this program & semester
+        const legacySnapshot = await db.collection('subjects')
+            .where('course', '==', programId)
+            .where('semester', '==', semesterId)
+            .where('isLegacy', '==', true)
+            .get();
+
+        const existingIds = new Set(subjects.map(s => s.id));
+        const legacySubjects = (await Promise.all(legacySnapshot.docs.map(async (doc) => {
+            if (existingIds.has(doc.id)) return null;
+            const pyqSnapshot = await db.collection('subjects').doc(doc.id).collection('PYQ').limit(1).get();
+            if (pyqSnapshot.empty) return null;
+            return {
+                id: doc.id,
+                code: doc.id,
+                name: doc.data().name || "Old / Changed Subjects",
+                teacher: "Previous Curriculum",
+                hasPYQs: true,
+                isLegacy: true
+            };
+        }))).filter(Boolean);
+
+        res.json([...subjects, ...legacySubjects]);
     } catch (error) {
         res.status(500).json({ error: "Failed to fetch subjects for exam" });
     }

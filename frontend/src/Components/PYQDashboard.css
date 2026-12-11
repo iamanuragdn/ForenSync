@@ -259,4 +259,42 @@
   .subject-info h3 {
     font-size: 1.05rem;
   }
+
+  .legacy-pyq-section {
+    margin-top: 28px;
+    padding-top: 20px;
+  }
+
+  .legacy-pyq-header h3 {
+    font-size: 1.1rem;
+  }
+}
+
+.legacy-pyq-section {
+  margin-top: 36px;
+  padding-top: 24px;
+  border-top: 1px dashed var(--border-color);
+}
+
+.legacy-pyq-header h3 {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0 0 4px 0;
+}
+
+.legacy-pyq-header p {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin: 0 0 12px 0;
+}
+
+.legacy-subject-card {
+  border-style: dashed;
+}
+
+.pyq-status-dot.legacy-badge {
+  background: rgba(245, 158, 11, 0.14);
+  color: #d97706;
+  border: 1px solid rgba(245, 158, 11, 0.35);
 }

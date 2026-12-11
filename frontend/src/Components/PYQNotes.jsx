@@ -55,7 +55,9 @@ function PYQNotes() {
   const [loading, setLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
-  const [subjectName, setSubjectName] = useState(subjectId);
+  const [subjectName, setSubjectName] = useState(
+    subjectId && subjectId.startsWith('OLD-') ? 'Old / Changed Subjects' : subjectId
+  );
 
   useEffect(() => {
     setLoading(true);
