@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { subjectIconMap, FallbackIcon } from '../utils/iconMap';
 import { Skeleton } from 'boneyard-js/react';
 import { motion } from 'framer-motion';
+import { fetchWithRetry } from '../utils/fetchWithRetry';
 import './PYQDashboard.css'; 
 
 function PYQDashboard() {
@@ -24,40 +25,67 @@ function PYQDashboard() {
 
   useEffect(() => {
     if (!selectedCourse) return;
+    const controller = new AbortController();
 
-    fetch(`${import.meta.env.VITE_API_URL}/db/programs/${selectedCourse}/semesters`)
+    fetchWithRetry(`${import.meta.env.VITE_API_URL}/db/programs/${selectedCourse}/semesters`, { signal: controller.signal })
       .then(res => res.json())
       .then(data => {
         if (Array.isArray(data)) setSemesters(data);
-        else setSemesters([]); 
+        else setSemesters([]);
       })
-      .catch(err => console.error(err));
+      .catch(err => {
+        if (err.name !== 'AbortError') console.error(err);
+      });
+
+    return () => controller.abort();
   }, [selectedCourse]);
 
 
-useEffect(() => {
-    // Removed !selectedExam from the check
-    if (!selectedCourse || !selectedSemester) return; 
+  useEffect(() => {
+    if (!selectedCourse || !selectedSemester) return;
+    const controller = new AbortController();
+    const cacheKey = `forensync_pyq_subjects_${selectedCourse}_${selectedSemester}`;
+    let hasCached = false;
 
-    setLoading(true);
+    try {
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setSubjects(parsed);
+          setLoading(false);
+          hasCached = true;
+        }
+      }
+    } catch {
+      // Ignore malformed cache
+    }
 
-    // Updated URL: We are now hitting a more general endpoint 
-    // You will need to ensure your backend supports this route:
-    // /api/programs/:programId/semesters/:semesterId/subjects
-    fetch(`${import.meta.env.VITE_API_URL}/programs/${selectedCourse}/semesters/${selectedSemester}/exams/all/subjects`)
+    if (!hasCached) setLoading(true);
+
+    fetchWithRetry(`${import.meta.env.VITE_API_URL}/programs/${selectedCourse}/semesters/${selectedSemester}/exams/all/subjects`, { signal: controller.signal })
       .then(res => {
         if (!res.ok) throw new Error("Semester not found");
         return res.json();
       })
       .then(data => {
-          setSubjects(data || []);
-          setLoading(false);
+        const list = data || [];
+        setSubjects(list);
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify(list));
+        } catch {
+          // Ignore storage quota errors
+        }
+        setLoading(false);
       })
-      .catch(() => {
-          setSubjects([]);
-          setLoading(false);
+      .catch(err => {
+        if (err.name === 'AbortError') return;
+        if (!hasCached) setSubjects([]);
+        setLoading(false);
       });
-  }, [selectedCourse, selectedSemester]); // Removed selectedExam from dependencies
+
+    return () => controller.abort();
+  }, [selectedCourse, selectedSemester]);
 
   const renderSubjectCard = (subject, index) => {
     const IconComponent = subjectIconMap[subject.id] || FallbackIcon;

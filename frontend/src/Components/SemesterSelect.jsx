@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { fetchWithRetry } from '../utils/fetchWithRetry';
 import './SemesterSelect.css';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
@@ -22,12 +23,30 @@ function SemesterSelect() {
 
   // Fetch data when component loads or programId changes
   useEffect(() => {
+    const controller = new AbortController();
+    const cacheKey = `forensync_semesters_${selectedCourse}`;
+    let hasCached = false;
+
+    try {
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setSemesters(parsed);
+          setIsLoading(false);
+          hasCached = true;
+        }
+      }
+    } catch {
+      // Ignore malformed cache
+    }
+
     const fetchSemesters = async () => {
-      setIsLoading(true);
+      if (!hasCached) setIsLoading(true);
       setError(null);
 
       try {
-        const response = await fetch(`${API_BASE_URL}/db/programs/${selectedCourse}/semesters`);
+        const response = await fetchWithRetry(`${API_BASE_URL}/db/programs/${selectedCourse}/semesters`, { signal: controller.signal });
         
         if (!response.ok) {
           throw new Error("Failed to fetch semester data from the server.");
@@ -35,14 +54,21 @@ function SemesterSelect() {
         
         const data = await response.json();
         setSemesters(data);
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify(data));
+        } catch {
+          // Ignore storage quota errors
+        }
       } catch (err) {
-        setError(err.message || "An unknown error occurred.");
+        if (err.name === 'AbortError') return;
+        if (!hasCached) setError(err.message || "An unknown error occurred.");
       } finally {
         setIsLoading(false);
       }
     };
 
     fetchSemesters();
+    return () => controller.abort();
   }, [selectedCourse]);
 
   const formatTitle = (id) => {
